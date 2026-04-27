@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Achilles · Тренировки</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #0A0A0F;
+  --bg2: #13131A;
+  --bg3: #1C1C26;
+  --card: #1E1E2A;
+  --card2: #252535;
+  --gold: #C9A84C;
+  --gold2: #E8C96A;
+  --gold-dim: rgba(201,168,76,0.15);
+  --gold-border: rgba(201,168,76,0.3);
+  --text: #F0EDE6;
+  --text2: #9A9080;
+  --text3: #5A5448;
+  --red: #E05050;
+  --green: #4CAF7D;
+  --blue: #5B8DEF;
+}
+
+html, body {
+  height: 100%; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  overflow: hidden; user-select: none;
+}
+
+/* SCREENS */
+.screen {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  transform: translateX(40px);
+}
+.screen.active { opacity: 1; pointer-events: all; transform: translateX(0); }
+.screen.out { opacity: 0; transform: translateX(-40px); }
+
+/* STATUS */
+.status { height: 52px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 22px 10px; font-size: 13px; font-weight: 600; color: var(--text2); flex-shrink: 0; }
+
+/* HOME */
+.home-head { padding: 6px 22px 18px; flex-shrink: 0; }
+.greeting { font-size: 12px; color: var(--text2); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 2px; }
+.app-title { font-size: 34px; font-weight: 800; color: var(--gold); letter-spacing: -1px; }
+
+.scroll-area { flex: 1; overflow-y: auto; padding: 0 14px 100px; -webkit-overflow-scrolling: touch; }
+::-webkit-scrollbar { display: none; }
+
+/* WEEK STRIP */
+.week-strip { display: flex; gap: 6px; margin-bottom: 20px; }
+.wday { flex: 1; background: var(--card); border-radius: 14px; padding: 10px 4px; text-align: center; border: 1.5px solid transparent; cursor: pointer; transition: all .2s; }
+.wday.training { border-color: var(--gold-border); background: var(--gold-dim); }
+.wday.today-ring { box-shadow: 0 0 0 2px var(--gold); }
+.wday.rest-day { opacity: 0.45; }
+.wday-name { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.wday-icon { font-size: 18px; }
+
+/* TODAY CARD */
+.today-card {
+  background: linear-gradient(135deg, #1E1E2E 0%, #161622 100%);
+  border: 1.5px solid var(--gold-border); border-radius: 22px;
+  padding: 20px; margin-bottom: 20px; cursor: pointer;
+  position: relative; overflow: hidden; transition: transform .15s;
+}
+.today-card::after { content: ''; position: absolute; top: -50px; right: -50px; width: 130px; height: 130px; background: radial-gradient(circle, rgba(201,168,76,.14) 0%, transparent 70%); }
+.today-card:active { transform: scale(.98); }
+.tc-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+.tc-name { font-size: 26px; font-weight: 800; margin-bottom: 3px; }
+.tc-sub { font-size: 14px; color: var(--text2); margin-bottom: 16px; }
+.tc-meta { display: flex; gap: 16px; font-size: 13px; color: var(--text2); }
+.tc-meta b { color: var(--text); }
+.tc-arrow { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-size: 26px; color: var(--gold); opacity: .45; }
+
+/* SECTION */
+.sec-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin: 4px 4px 12px; }
+
+/* DAY CARDS */
+.day-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+.day-card { background: var(--card); border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; border: 1.5px solid transparent; transition: all .2s; }
+.day-card:active { transform: scale(.98); background: var(--card2); }
+.day-card.done-card { border-color: rgba(76,175,125,.3); }
+.dc-icon { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.push-bg { background: linear-gradient(135deg, #251A04, #332208); }
+.pull-bg { background: linear-gradient(135deg, #200A0A, #2E1010); }
+.legs-bg { background: linear-gradient(135deg, #080820, #101030); }
+.bball-bg { background: linear-gradient(135deg, #200A0A, #2A1208); }
+.dc-info { flex: 1; }
+.dc-day { font-size: 12px; color: var(--text2); margin-bottom: 2px; }
+.dc-name { font-size: 16px; font-weight: 700; }
+.dc-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+.dc-check { font-size: 20px; color: var(--green); }
+.dc-arrow { color: var(--text3); font-size: 16px; }
+
+/* NUTRITION */
+.nut-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 24px; }
+.nut-box { background: var(--card); border-radius: 14px; padding: 14px 8px; text-align: center; }
+.nut-val { font-size: 20px; font-weight: 800; color: var(--gold); display: block; }
+.nut-unit { font-size: 10px; color: var(--text3); }
+.nut-name { font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+/* WORKOUT SCREEN */
+.wo-head { padding: 6px 16px 14px; flex-shrink: 0; }
+.back-btn { display: flex; align-items: center; gap: 4px; color: var(--gold); font-size: 17px; font-weight: 500; cursor: pointer; padding: 4px 0; margin-bottom: 10px; width: fit-content; }
+.back-btn:active { opacity: .7; }
+.wo-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.wo-title { font-size: 28px; font-weight: 800; color: var(--gold); line-height: 1; }
+.wo-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+.finish-btn { background: var(--gold-dim); border: 1.5px solid var(--gold-border); border-radius: 20px; padding: 8px 16px; font-size: 14px; font-weight: 700; color: var(--gold); cursor: pointer; flex-shrink: 0; transition: all .2s; white-space: nowrap; }
+.finish-btn:active { opacity: .8; }
+.finish-btn.done { background: rgba(76,175,125,.2); border-color: rgba(76,175,125,.5); color: var(--green); }
+
+/* PROGRESS */
+.wo-prog { padding: 0 16px 12px; flex-shrink: 0; }
+.prog-track { background: var(--card); border-radius: 4px; height: 4px; overflow: hidden; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold2)); border-radius: 4px; transition: width .4s ease; }
+.prog-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-top: 6px; }
+
+/* EXERCISES */
+.ex-scroll { flex: 1; overflow-y: auto; padding: 0 14px 100px; -webkit-overflow-scrolling: touch; }
+
+.ex-card { background: var(--card); border-radius: 20px; margin-bottom: 10px; overflow: hidden; border: 1.5px solid transparent; transition: border-color .3s; }
+.ex-card.ex-active { border-color: var(--gold-border); }
+.ex-card.ex-done { border-color: rgba(76,175,125,.3); }
+
+.ex-head { padding: 14px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.ex-badge { width: 30px; height: 30px; border-radius: 9px; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--text2); flex-shrink: 0; }
+.ex-card.ex-done .ex-badge { background: rgba(76,175,125,.2); color: var(--green); }
+.ex-head-info { flex: 1; }
+.ex-title { font-size: 15px; font-weight: 600; line-height: 1.2; margin-bottom: 3px; }
+.ex-meta { font-size: 13px; color: var(--text2); }
+.ex-tag-pill { font-size: 10px; background: var(--gold-dim); border: 1px solid var(--gold-border); color: var(--gold); padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: middle; }
+.ex-chevron { color: var(--text3); font-size: 13px; transition: transform .2s; }
+.ex-card.expanded .ex-chevron { transform: rotate(180deg); }
+
+.ex-body { display: none; padding: 0 16px 16px; }
+.ex-card.expanded .ex-body { display: block; }
+.ex-note { font-size: 13px; color: var(--text2); font-style: italic; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--bg3); }
+
+/* SETS */
+.sets-list { display: flex; flex-direction: column; gap: 8px; }
+.set-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg3); border-radius: 13px; transition: background .2s; }
+.set-row.set-done { background: rgba(76,175,125,.1); }
+.set-lbl { font-size: 12px; font-weight: 700; color: var(--text2); width: 40px; flex-shrink: 0; }
+.set-row.set-done .set-lbl { color: var(--green); }
+.rep-ctrl { display: flex; align-items: center; gap: 10px; flex: 1; }
+.rbtn { width: 34px; height: 34px; border-radius: 10px; background: var(--card2); border: none; color: var(--text); font-size: 20px; font-weight: 300; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
+.rbtn:active { background: var(--gold-dim); color: var(--gold); transform: scale(.88); }
+.rcount { font-size: 22px; font-weight: 800; min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
+.done-set-btn { background: var(--card2); border: 1.5px solid var(--text3); border-radius: 11px; padding: 7px 13px; font-size: 12px; font-weight: 700; color: var(--text2); cursor: pointer; flex-shrink: 0; transition: all .2s; }
+.done-set-btn:active { transform: scale(.94); }
+.done-set-btn.marked { background: rgba(76,175,125,.15); border-color: rgba(76,175,125,.5); color: var(--green); }
+
+.rest-trigger-btn { width: 100%; margin-top: 10px; padding: 11px; background: none; border: 1.5px dashed var(--text3); border-radius: 12px; color: var(--text3); font-size: 13px; cursor: pointer; transition: all .2s; }
+.rest-trigger-btn:active { border-color: var(--gold); color: var(--gold); }
+
+/* REST OVERLAY */
+.rest-ov { position: fixed; inset: 0; background: rgba(8,8,14,.97); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.rest-ov.show { opacity: 1; pointer-events: all; }
+.rest-lbl { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--text2); margin-bottom: 36px; }
+.rest-ring { position: relative; width: 210px; height: 210px; margin-bottom: 36px; }
+.rest-svg { transform: rotate(-90deg); }
+.r-track { fill: none; stroke: var(--card2); stroke-width: 9; }
+.r-prog { fill: none; stroke: var(--gold); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.rest-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.rest-num { font-size: 64px; font-weight: 800; color: var(--text); line-height: 1; font-variant-numeric: tabular-nums; }
+.rest-sec-lbl { font-size: 14px; color: var(--text2); margin-top: 4px; }
+.rest-action { background: var(--card); border: 1.5px solid var(--card2); border-radius: 24px; padding: 16px 48px; font-size: 17px; font-weight: 700; color: var(--text); cursor: pointer; transition: all .2s; }
+.rest-action:active { transform: scale(.97); }
+.rest-action.rest-ready { background: var(--gold-dim); border-color: var(--gold-border); color: var(--gold); }
+
+/* CONGRATS */
+.congrats-ov { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.congrats-ov.show { opacity: 1; pointer-events: all; }
+.cong-icon { font-size: 80px; margin-bottom: 20px; animation: popIn .5s ease both; }
+.cong-title { font-size: 34px; font-weight: 800; color: var(--gold); margin-bottom: 8px; }
+.cong-sub { font-size: 16px; color: var(--text2); margin-bottom: 40px; text-align: center; padding: 0 36px; line-height: 1.5; }
+.cong-btn { background: var(--gold-dim); border: 1.5px solid var(--gold-border); border-radius: 22px; padding: 16px 52px; font-size: 17px; font-weight: 700; color: var(--gold); cursor: pointer; }
+.cong-btn:active { opacity: .8; }
+
+@keyframes popIn {
+  0% { transform: scale(.3); opacity: 0; }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* TAB BAR */
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; height: 80px; background: rgba(15,15,22,.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid rgba(255,255,255,.07); display: flex; align-items: flex-start; justify-content: space-around; padding-top: 10px; z-index: 50; }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 20px; }
+.tab:active { opacity: .6; }
+.tab-ic { font-size: 24px; }
+.tab-lb { font-size: 10px; color: var(--text3); letter-spacing: .3px; }
+.tab.active .tab-lb { color: var(--gold); }
+
+/* PROGRAM SCREEN */
+.pg-head { padding: 6px 22px 18px; flex-shrink: 0; }
+.pg-title { font-size: 34px; font-weight: 800; color: var(--gold); letter-spacing: -1px; margin-bottom: 2px; }
+.pg-sub { font-size: 13px; color: var(--text2); }
+.day-section { margin-bottom: 24px; }
+.day-section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 0 2px; }
+.day-section-icon { font-size: 22px; }
+.day-section-name { font-size: 18px; font-weight: 800; }
+.day-section-day { font-size: 12px; color: var(--text2); margin-left: auto; background: var(--card); padding: 3px 10px; border-radius: 10px; }
+.prog-ex-list { display: flex; flex-direction: column; gap: 6px; }
+.prog-ex-row { background: var(--card); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.prog-ex-num { width: 26px; height: 26px; border-radius: 8px; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--text2); flex-shrink: 0; }
+.prog-ex-info { flex: 1; }
+.prog-ex-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.prog-ex-sets { font-size: 12px; color: var(--text2); }
+.prog-ex-tag { font-size: 10px; background: var(--gold-dim); border: 1px solid var(--gold-border); color: var(--gold); padding: 1px 6px; border-radius: 5px; margin-left: 5px; vertical-align: middle; }
+
+/* NUTRITION SCREEN */
+.nut-screen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.nut-big-card { background: var(--card); border-radius: 18px; padding: 18px; }
+.nut-big-val { font-size: 36px; font-weight: 800; color: var(--gold); line-height: 1; }
+.nut-big-unit { font-size: 13px; color: var(--text2); display: inline; }
+.nut-big-name { font-size: 11px; color: var(--text3); margin-top: 6px; text-transform: uppercase; letter-spacing: 1px; }
+.nut-big-bar { height: 3px; border-radius: 2px; margin-top: 12px; background: var(--bg3); overflow: hidden; }
+.nut-big-bar-fill { height: 100%; border-radius: 2px; }
+.food-card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 10px; }
+.food-card-title { font-size: 13px; font-weight: 700; color: var(--gold); margin-bottom: 10px; letter-spacing: 1px; text-transform: uppercase; }
+.food-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--bg3); font-size: 14px; }
+.food-item:last-child { border-bottom: none; padding-bottom: 0; }
+.food-emoji { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+.food-name { font-weight: 500; }
+.food-note { font-size: 12px; color: var(--text2); margin-top: 1px; }
+.tip-card { background: var(--gold-dim); border: 1px solid var(--gold-border); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; font-size: 14px; line-height: 1.5; color: var(--text2); }
+.tip-card strong { color: var(--gold); }
+
+/* PROGRESS SCREEN */
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.stat-card { background: var(--card); border-radius: 18px; padding: 18px 16px; }
+.stat-card.full { grid-column: 1 / -1; }
+.stat-val { font-size: 32px; font-weight: 800; color: var(--gold); line-height: 1; }
+.stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+.stat-sub { font-size: 13px; color: var(--text2); margin-top: 6px; }
+.week-hist { display: flex; gap: 6px; align-items: flex-end; height: 80px; margin-top: 14px; }
+.week-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.week-bar { width: 100%; border-radius: 6px 6px 0 0; background: var(--bg3); min-height: 6px; }
+.week-bar.done-bar { background: linear-gradient(to top, var(--gold), var(--gold2)); }
+.week-bar.today-bar { background: linear-gradient(to top, var(--green), #6BCFA0); }
+.week-bar-lbl { font-size: 10px; color: var(--text3); }
+.milestone-list { display: flex; flex-direction: column; gap: 8px; }
+.milestone-row { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 14px; padding: 14px 16px; }
+.milestone-ico { font-size: 24px; }
+.milestone-info { flex: 1; }
+.milestone-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.milestone-time { font-size: 12px; color: var(--text2); }
+.milestone-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+.milestone-dot.reached { background: var(--green); box-shadow: 0 0 8px rgba(76,175,125,.5); }
+.reset-btn { width: 100%; margin-top: 10px; padding: 14px; background: none; border: 1.5px solid rgba(224,80,80,.3); border-radius: 14px; color: var(--red); font-size: 14px; font-weight: 600; cursor: pointer; }
+.reset-btn:active { background: rgba(224,80,80,.1); }
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen active" id="s-home">
+  <div class="status">
+    <span id="clock">9:41</span>
+    <span style="color:var(--gold);font-weight:800;font-size:14px">ACHILLES</span>
+  </div>
+  <div class="home-head">
+    <div class="greeting">Программа тренировок</div>
+    <div class="app-title">⚔️ Achilles</div>
+  </div>
+  <div class="scroll-area">
+    <div class="week-strip" id="week-strip"></div>
+    <div class="today-card" id="today-card" onclick="openTodayWo()">
+      <div class="tc-label">СЕГОДНЯ</div>
+      <div class="tc-name" id="tc-name">—</div>
+      <div class="tc-sub" id="tc-sub">—</div>
+      <div class="tc-meta"><span>⏱ <b id="tc-dur">—</b></span><span>💪 <b id="tc-cnt">—</b></span></div>
+      <div class="tc-arrow">›</div>
+    </div>
+    <div class="sec-label">ВСЕ ДНИ</div>
+    <div class="day-list" id="day-list"></div>
+    <div class="sec-label">ПИТАНИЕ</div>
+    <div class="nut-grid">
+      <div class="nut-box"><span class="nut-val">2600</span><div class="nut-unit">ккал</div><div class="nut-name">Калории</div></div>
+      <div class="nut-box"><span class="nut-val">160</span><div class="nut-unit">г</div><div class="nut-name">Белок</div></div>
+      <div class="nut-box"><span class="nut-val">280</span><div class="nut-unit">г</div><div class="nut-name">Углеводы</div></div>
+      <div class="nut-box"><span class="nut-val">70</span><div class="nut-unit">г</div><div class="nut-name">Жиры</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- WORKOUT -->
+<div class="screen" id="s-workout">
+  <div class="status">
+    <span id="clock2">9:41</span>
+    <span id="elapsed" style="color:var(--text2);font-size:13px">0:00</span>
+  </div>
+  <div class="wo-head">
+    <div class="back-btn" onclick="goHome()">‹ Главная</div>
+    <div class="wo-title-row">
+      <div><div class="wo-title" id="wo-title">—</div><div class="wo-sub" id="wo-sub">—</div></div>
+      <button class="finish-btn" id="finish-btn" onclick="finishWo()">Завершить</button>
+    </div>
+  </div>
+  <div class="wo-prog">
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="prog-meta"><span id="prog-text">0 из 0 подходов</span><span id="prog-pct">0%</span></div>
+  </div>
+  <div class="ex-scroll" id="ex-scroll"></div>
+</div>
+
+<!-- REST OVERLAY -->
+<div class="rest-ov" id="rest-ov">
+  <div class="rest-lbl">ОТДЫХ</div>
+  <div class="rest-ring">
+    <svg class="rest-svg" width="210" height="210" viewBox="0 0 210 210">
+      <circle class="r-track" cx="105" cy="105" r="92"/>
+      <circle class="r-prog" id="r-prog" cx="105" cy="105" r="92" stroke-dasharray="578" stroke-dashoffset="0"/>
+    </svg>
+    <div class="rest-inner">
+      <div class="rest-num" id="rest-num">90</div>
+      <div class="rest-sec-lbl">секунд</div>
+    </div>
+  </div>
+  <button class="rest-action" id="rest-action" onclick="skipRest()">Пропустить</button>
+</div>
+
+<!-- CONGRATS -->
+<div class="congrats-ov" id="cong-ov">
+  <div class="cong-icon">⚔️</div>
+  <div class="cong-title">Тренировка завершена</div>
+  <div class="cong-sub" id="cong-sub">Достойно воина!</div>
+  <button class="cong-btn" onclick="closeCong()">На главную</button>
+</div>
+
+<!-- PROGRAM SCREEN -->
+<div class="screen" id="s-program">
+  <div class="status"><span id="clock3">9:41</span><span style="color:var(--gold);font-weight:800;font-size:14px">ACHILLES</span></div>
+  <div class="pg-head"><div class="pg-title">📋 Программа</div><div class="pg-sub">Push · Pull · Legs · Баскетбол</div></div>
+  <div class="scroll-area" id="program-scroll"></div>
+</div>
+
+<!-- NUTRITION SCREEN -->
+<div class="screen" id="s-nutrition">
+  <div class="status"><span id="clock4">9:41</span><span style="color:var(--gold);font-weight:800;font-size:14px">ACHILLES</span></div>
+  <div class="pg-head"><div class="pg-title">🥗 Питание</div><div class="pg-sub">Стол воина</div></div>
+  <div class="scroll-area">
+    <div class="nut-screen-grid">
+      <div class="nut-big-card" style="grid-column:1/-1">
+        <div class="nut-big-val">2600 <span class="nut-big-unit">ккал</span></div>
+        <div class="nut-big-name">Калории в день</div>
+        <div class="nut-big-bar"><div class="nut-big-bar-fill" style="width:75%;background:var(--gold)"></div></div>
+      </div>
+      <div class="nut-big-card">
+        <div class="nut-big-val">160<span class="nut-big-unit"> г</span></div>
+        <div class="nut-big-name">Белок</div>
+        <div class="nut-big-bar"><div class="nut-big-bar-fill" style="width:85%;background:#5B8DEF"></div></div>
+      </div>
+      <div class="nut-big-card">
+        <div class="nut-big-val">280<span class="nut-big-unit"> г</span></div>
+        <div class="nut-big-name">Углеводы</div>
+        <div class="nut-big-bar"><div class="nut-big-bar-fill" style="width:70%;background:var(--green)"></div></div>
+      </div>
+      <div class="nut-big-card">
+        <div class="nut-big-val">70<span class="nut-big-unit"> г</span></div>
+        <div class="nut-big-name">Жиры</div>
+        <div class="nut-big-bar"><div class="nut-big-bar-fill" style="width:55%;background:#E0A050"></div></div>
+      </div>
+      <div class="nut-big-card">
+        <div class="nut-big-val">+300<span class="nut-big-unit"> ккал</span></div>
+        <div class="nut-big-name">В дни баскетбола</div>
+      </div>
+    </div>
+    <div class="tip-card"><strong>Белок — приоритет №1.</strong> Каждый приём пищи — минимум 30–40 г белка. Цель 2.2 г на кг веса.</div>
+    <div class="food-card">
+      <div class="food-card-title">Источники белка</div>
+      <div class="food-item"><div class="food-emoji">🍗</div><div><div class="food-name">Куриная грудка</div><div class="food-note">31 г белка / 100 г · основа рациона</div></div></div>
+      <div class="food-item"><div class="food-emoji">🥚</div><div><div class="food-name">Яйца</div><div class="food-note">6 г белка / яйцо · 4–6 яиц в день</div></div></div>
+      <div class="food-item"><div class="food-emoji">🐟</div><div><div class="food-name">Лосось / тунец</div><div class="food-note">25 г белка / 100 г + Омега-3</div></div></div>
+      <div class="food-item"><div class="food-emoji">🧀</div><div><div class="food-name">Творог 0–5%</div><div class="food-note">17 г белка / 100 г · перед сном идеально</div></div></div>
+      <div class="food-item"><div class="food-emoji">🥛</div><div><div class="food-name">Греческий йогурт</div><div class="food-note">10 г белка / 100 г · перекус</div></div></div>
+    </div>
+    <div class="food-card">
+      <div class="food-card-title">Углеводы (до и после тренировки)</div>
+      <div class="food-item"><div class="food-emoji">🍚</div><div><div class="food-name">Рис / Гречка</div><div class="food-note">Основной источник · 150–200 г сухого/день</div></div></div>
+      <div class="food-item"><div class="food-emoji">🌾</div><div><div class="food-name">Овсянка</div><div class="food-note">Завтрак перед тренировкой</div></div></div>
+      <div class="food-item"><div class="food-emoji">🥔</div><div><div class="food-name">Картофель / батат</div><div class="food-note">После тренировки · хорошо восстанавливает</div></div></div>
+      <div class="food-item"><div class="food-emoji">🍌</div><div><div class="food-name">Банан</div><div class="food-note">За 30 мин до тренировки · быстрая энергия</div></div></div>
+    </div>
+    <div class="food-card">
+      <div class="food-card-title">Спортивное питание</div>
+      <div class="food-item"><div class="food-emoji">💊</div><div><div class="food-name">Креатин 5 г / день</div><div class="food-note">Самая изученная добавка · работает у всех</div></div></div>
+      <div class="food-item"><div class="food-emoji">🥤</div><div><div class="food-name">Протеин (если нужно)</div><div class="food-note">Только если не добираешь из еды</div></div></div>
+      <div class="food-item"><div class="food-emoji">🐟</div><div><div class="food-name">Омега-3</div><div class="food-note">2–3 г EPA+DHA · суставы и воспаление</div></div></div>
+      <div class="food-item"><div class="food-emoji">☀️</div><div><div class="food-name">Витамин D3</div><div class="food-note">2000–4000 МЕ · особенно в Нидерландах зимой</div></div></div>
+    </div>
+    <div class="tip-card"><strong>Вечером:</strong> меньше углеводов, больше белка и овощей. Последний приём — творог или яйца.</div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- PROGRESS SCREEN -->
+<div class="screen" id="s-progress">
+  <div class="status"><span id="clock5">9:41</span><span style="color:var(--gold);font-weight:800;font-size:14px">ACHILLES</span></div>
+  <div class="pg-head"><div class="pg-title">📊 Прогресс</div><div class="pg-sub" id="prog-screen-sub">Начни тренировки</div></div>
+  <div class="scroll-area">
+    <div class="stat-row" id="stat-row1">
+      <div class="stat-card"><div class="stat-val" id="ps-total">0</div><div class="stat-label">Тренировок</div><div class="stat-sub">За всё время</div></div>
+      <div class="stat-card"><div class="stat-val" id="ps-week">0</div><div class="stat-label">На этой неделе</div><div class="stat-sub">Цель: 3</div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card full">
+        <div class="stat-label" style="margin-bottom:4px">История недели</div>
+        <div class="week-hist" id="week-hist"></div>
+      </div>
+    </div>
+    <div class="sec-label" style="margin-top:10px">ВЕХИ</div>
+    <div class="milestone-list" id="milestone-list"></div>
+    <button class="reset-btn" onclick="resetProgress()">Сбросить прогресс</button>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tabbar" id="tabbar">
+  <div class="tab active" id="tab-home" onclick="navTab('home')"><div class="tab-ic">🏠</div><div class="tab-lb">Главная</div></div>
+  <div class="tab" id="tab-program" onclick="navTab('program')"><div class="tab-ic">📋</div><div class="tab-lb">Программа</div></div>
+  <div class="tab" id="tab-nutrition" onclick="navTab('nutrition')"><div class="tab-ic">🥗</div><div class="tab-lb">Питание</div></div>
+  <div class="tab" id="tab-progress" onclick="navTab('progress')"><div class="tab-ic">📊</div><div class="tab-lb">Прогресс</div></div>
+</div>
+
+<script>
+const DAYS = [
+  { id:'push', day:'Пн', name:'Push Day', sub:'Грудь · Плечи · Трицепс', icon:'💪', bg:'push-bg', dur:'70 мин',
+    exercises:[
+      {name:'Жим штанги лёжа', tag:'БАЗА', sets:4, reps:'6–8', rest:180, note:'Лопатки сведены, спина в дуге. Главный строитель груди.'},
+      {name:'Жим гантелей на наклонной', sets:3, reps:'10–12', rest:120, note:'Угол 30–45°. Верхняя часть груди — ключ к "доспехам".'},
+      {name:'Жим гантелей сидя (армейский)', tag:'БАЗА', sets:4, reps:'8–10', rest:180, note:'Сидя = нейтральная спина, без нагрузки на поясницу.'},
+      {name:'Разведение гантелей в стороны', sets:3, reps:'15', rest:90, note:'Изоляция средней дельты. Локоть чуть согнут.'},
+      {name:'Кроссовер / сведение в кабельном', sets:3, reps:'12–15', rest:90, note:'Рельеф и сепарация груди. Пик сокращения в центре.'},
+      {name:'Жим узким хватом', sets:3, reps:'10–12', rest:120, note:'Основной массив трицепса. Локти близко к корпусу.'},
+      {name:'Разгибание на блоке (верёвка)', sets:3, reps:'15', rest:60, note:'Добивка трицепса. Разворачивай ладони вниз в конце.'},
+      {name:'Подъёмы ног в висе', tag:'ПРЕСС', sets:3, reps:'15', rest:60, note:'Нижний пресс — финишёр тренировки.'}
+    ]},
+  { id:'pull', day:'Ср', name:'Pull Day', sub:'Спина · Бицепс', icon:'🏹', bg:'pull-bg', dur:'70 мин',
+    exercises:[
+      {name:'Подтягивания широким хватом', tag:'БАЗА', sets:4, reps:'6–10', rest:180, note:'Ширина спины и V-образность. Полная амплитуда.'},
+      {name:'Тяга горизонтального блока сидя', tag:'БАЗА', sets:4, reps:'8–10', rest:180, note:'Корпус зафиксирован, поясница в покое.'},
+      {name:'Тяга гантели одной рукой', sets:3, reps:'10–12', rest:120, note:'Упирайся коленом в скамью. Проработка каждой стороны.'},
+      {name:'Тяга верхнего блока узким хватом', sets:3, reps:'12', rest:120, note:'Нижняя часть широчайших. Тяни к верхней части груди.'},
+      {name:'Лицевые тяги (face pull)', sets:3, reps:'15', rest:90, note:'Задняя дельта — здоровье плеч. Каждую тренировку.'},
+      {name:'Сгибания штанги стоя', sets:3, reps:'10–12', rest:120, note:'Пик бицепса. Не раскачивайся.'},
+      {name:'Молотки (гантели)', sets:3, reps:'12', rest:90, note:'Брахиалис — толщина руки.'},
+      {name:'Велосипед лёжа (bicycle crunch)', tag:'ПРЕСС', sets:3, reps:'20', rest:60, note:'Косые мышцы — рельеф боков.'}
+    ]},
+  { id:'legs', day:'Пт', name:'Legs Day', sub:'Ноги · Пресс', icon:'⚡', bg:'legs-bg', dur:'75 мин',
+    exercises:[
+      {name:'Жим ногами в платформе', tag:'БАЗА', sets:4, reps:'10–12', rest:180, note:'Нет осевой нагрузки на позвоночник.'},
+      {name:'Сгибания ног в тренажёре лёжа', sets:3, reps:'12', rest:120, note:'Изолирует бицепс бедра без поясницы.'},
+      {name:'Приседания с гантелью (goblet)', sets:3, reps:'15', rest:120, note:'Вертикальный корпус — нагрузка на поясницу минимальна.'},
+      {name:'Выпады с гантелями', sets:3, reps:'12 каждая', rest:120, note:'Симметрия и баланс ног.'},
+      {name:'Подъёмы на носки стоя', sets:4, reps:'20', rest:60, note:'Икры — греческий стандарт красоты.'},
+      {name:'Подъёмы ног в висе', tag:'ПРЕСС', sets:4, reps:'15', rest:90, note:'Нижний пресс и сгибатели бедра.'},
+      {name:'Скручивания на блоке на коленях', tag:'ПРЕСС', sets:3, reps:'20', rest:60, note:'Верхний и средний пресс.'},
+      {name:'Велосипед лёжа', tag:'ПРЕСС', sets:3, reps:'20', rest:60, note:'Косые мышцы — V-образный рельеф боков.'},
+      {name:'Мёртвый жук (Dead Bug)', tag:'ПРЕСС', sets:3, reps:'12 каждая', rest:60, note:'Глубокий кор без компрессии поясницы.'},
+      {name:'Планка', tag:'ПРЕСС', sets:3, reps:'60–90 сек', rest:60, note:'Финальная изометрия — весь кор.'}
+    ]},
+  { id:'bball', day:'Сб', name:'Баскетбол', sub:'Кардио · Взрывная работа', icon:'🏀', bg:'bball-bg', dur:'60+ мин',
+    exercises:[
+      {name:'Разминка + растяжка', sets:1, reps:'10 мин', rest:0, note:'Особое внимание пояснице и ахиллесу.'},
+      {name:'Игра / тренировка', sets:1, reps:'45+ мин', rest:0, note:'Кардио + взрывная работа = жиросжигание при сохранении мышц.'},
+      {name:'Заминка + растяжка', sets:1, reps:'10 мин', rest:0, note:'Квадрицепсы, бицепс бедра, икры.'}
+    ]}
+];
+
+const WEEK = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const DOW_MAP = {1:'push',3:'pull',5:'legs',6:'bball'};
+const SHORT = {0:'Вс',1:'Пн',2:'Вт',3:'Ср',4:'Чт',5:'Пт',6:'Сб'};
+
+let curDay = null, setStates = {}, restTimer = null, restRem = 0, restTot = 0;
+let woStart = null, elTimer = null;
+let done = {};
+try { done = JSON.parse(localStorage.getItem('done') || '{}'); } catch(e) {}
+
+function saveDone() { try { localStorage.setItem('done', JSON.stringify(done)); } catch(e) {} }
+
+// CLOCK
+function tick() {
+  const n = new Date(), t = n.getHours()+':'+String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').textContent = t;
+  document.getElementById('clock2').textContent = t;
+}
+tick(); setInterval(tick, 1000);
+
+// INIT
+function init() {
+  buildWeek(); buildDayList(); updateToday();
+}
+
+function todayId() { return DOW_MAP[new Date().getDay()]; }
+function todayShort() { return SHORT[new Date().getDay()]; }
+
+function buildWeek() {
+  const strip = document.getElementById('week-strip');
+  const today = todayShort();
+  strip.innerHTML = '';
+  WEEK.forEach(d => {
+    const dayData = DAYS.find(x => x.day === d);
+    const isToday = d === today;
+    const div = document.createElement('div');
+    div.className = 'wday' + (dayData ? ' training' : ' rest-day') + (isToday ? ' today-ring' : '');
+    div.innerHTML = `<div class="wday-name">${d}</div><div class="wday-icon">${dayData ? dayData.icon : '🌙'}</div>`;
+    if (dayData) div.onclick = () => openWo(dayData);
+    strip.appendChild(div);
+  });
+}
+
+function buildDayList() {
+  const list = document.getElementById('day-list');
+  list.innerHTML = '';
+  DAYS.forEach(d => {
+    const isDone = !!done[d.id];
+    const div = document.createElement('div');
+    div.className = 'day-card' + (isDone ? ' done-card' : '');
+    div.innerHTML = `
+      <div class="dc-icon ${d.bg}">${d.icon}</div>
+      <div class="dc-info">
+        <div class="dc-day">${d.day} · ${d.dur}</div>
+        <div class="dc-name">${d.name}</div>
+        <div class="dc-sub">${d.sub}</div>
+      </div>
+      ${isDone ? '<div class="dc-check">✓</div>' : '<div class="dc-arrow">›</div>'}`;
+    div.onclick = () => openWo(d);
+    list.appendChild(div);
+  });
+}
+
+function updateToday() {
+  const id = todayId();
+  const d = id ? DAYS.find(x => x.id === id) : null;
+  if (d) {
+    document.getElementById('tc-name').textContent = d.name;
+    document.getElementById('tc-sub').textContent = d.sub;
+    document.getElementById('tc-dur').textContent = d.dur;
+    document.getElementById('tc-cnt').textContent = d.exercises.length + ' упр.';
+    document.getElementById('today-card').onclick = () => openWo(d);
+  } else {
+    document.getElementById('tc-name').textContent = 'День отдыха 🌙';
+    document.getElementById('tc-sub').textContent = 'Восстановление и питание';
+    document.getElementById('tc-dur').textContent = '—';
+    document.getElementById('tc-cnt').textContent = 'Отдыхай';
+    document.getElementById('today-card').onclick = null;
+  }
+}
+
+function openTodayWo() {
+  const id = todayId();
+  if (id) openWo(DAYS.find(x => x.id === id));
+}
+
+// WORKOUT
+function openWo(day) {
+  curDay = day;
+  setStates = {};
+  day.exercises.forEach((ex, i) => {
+    setStates[i] = {};
+    for (let s = 0; s < ex.sets; s++) {
+      const m = ex.reps.match(/\d+/);
+      setStates[i][s] = { reps: m ? parseInt(m[0]) : 10, done: false };
+    }
+  });
+  document.getElementById('wo-title').textContent = day.name;
+  document.getElementById('wo-sub').textContent = day.sub;
+  const fb = document.getElementById('finish-btn');
+  fb.className = 'finish-btn'; fb.textContent = 'Завершить';
+  renderExercises(); updateProg();
+  woStart = Date.now();
+  clearInterval(elTimer);
+  elTimer = setInterval(() => {
+    const s = Math.floor((Date.now()-woStart)/1000);
+    document.getElementById('elapsed').textContent = Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  }, 1000);
+  nav('workout');
+}
+
+function renderExercises() {
+  const sc = document.getElementById('ex-scroll');
+  sc.innerHTML = '';
+  curDay.exercises.forEach((ex, i) => {
+    const card = document.createElement('div');
+    card.className = 'ex-card';
+    card.id = 'ec'+i;
+
+    const setsHtml = Array.from({length:ex.sets},(_,s)=>{
+      const st = setStates[i][s];
+      return `<div class="set-row${st.done?' set-done':''}" id="sr${i}-${s}">
+        <div class="set-lbl" id="sl${i}-${s}">${st.done?'✓':'Сет '+(s+1)}</div>
+        <div class="rep-ctrl">
+          <button class="rbtn" onclick="chRep(${i},${s},-1)">−</button>
+          <div class="rcount" id="rc${i}-${s}">${st.reps}</div>
+          <button class="rbtn" onclick="chRep(${i},${s},1)">+</button>
+        </div>
+        <button class="done-set-btn${st.done?' marked':''}" id="sb${i}-${s}" onclick="doneSet(${i},${s},${ex.rest})">${st.done?'✓ Ок':'Готово'}</button>
+      </div>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="ex-head" onclick="togEx(${i})">
+        <div class="ex-badge" id="eb${i}">${i+1}</div>
+        <div class="ex-head-info">
+          <div class="ex-title">${ex.name}${ex.tag?`<span class="ex-tag-pill">${ex.tag}</span>`:''}</div>
+          <div class="ex-meta">${ex.sets}×${ex.reps}${ex.rest?' · '+ex.rest+'с отдых':''}</div>
+        </div>
+        <div class="ex-chevron">▾</div>
+      </div>
+      <div class="ex-body">
+        <div class="ex-note">${ex.note}</div>
+        <div class="sets-list">${setsHtml}</div>
+        ${ex.rest>0?`<button class="rest-trigger-btn" onclick="startRest(${ex.rest})">⏱ Таймер отдыха ${ex.rest}с</button>`:''}
+      </div>`;
+    sc.appendChild(card);
+  });
+  togEx(0);
+}
+
+function togEx(i) {
+  const c = document.getElementById('ec'+i);
+  c.classList.toggle('expanded');
+}
+
+function chRep(ei, si, d) {
+  if (setStates[ei][si].done) return;
+  const v = Math.max(0, setStates[ei][si].reps + d);
+  setStates[ei][si].reps = v;
+  document.getElementById('rc'+ei+'-'+si).textContent = v;
+}
+
+function doneSet(ei, si, rest) {
+  if (setStates[ei][si].done) return;
+  setStates[ei][si].done = true;
+  const row = document.getElementById('sr'+ei+'-'+si);
+  row.classList.add('set-done');
+  document.getElementById('sl'+ei+'-'+si).textContent = '✓';
+  const btn = document.getElementById('sb'+ei+'-'+si);
+  btn.className = 'done-set-btn marked'; btn.textContent = '✓ Ок';
+  checkExDone(ei); updateProg();
+  const ex = curDay.exercises[ei];
+  const isLast = si === ex.sets - 1;
+  if (rest > 0 && !isLast) setTimeout(() => startRest(rest), 250);
+  if (isLast) {
+    const ni = ei + 1;
+    if (ni < curDay.exercises.length) {
+      setTimeout(() => {
+        const nc = document.getElementById('ec'+ni);
+        if (!nc.classList.contains('expanded')) togEx(ni);
+        nc.scrollIntoView({behavior:'smooth',block:'nearest'});
+      }, 350);
+    }
+  }
+}
+
+function checkExDone(ei) {
+  if (Object.values(setStates[ei]).every(s=>s.done)) {
+    document.getElementById('ec'+ei).classList.add('ex-done');
+    document.getElementById('eb'+ei).textContent = '✓';
+  }
+}
+
+function updateProg() {
+  let tot=0, dn=0;
+  curDay.exercises.forEach((ex,i) => { tot+=ex.sets; dn+=Object.values(setStates[i]).filter(s=>s.done).length; });
+  const pct = tot>0 ? Math.round(dn/tot*100) : 0;
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-text').textContent = dn+' из '+tot+' подходов';
+  document.getElementById('prog-pct').textContent = pct+'%';
+  if (pct===100) { const fb=document.getElementById('finish-btn'); fb.className='finish-btn done'; fb.textContent='🏆 Завершить'; }
+}
+
+function finishWo() {
+  clearInterval(elTimer);
+  const sec = Math.floor((Date.now()-woStart)/1000);
+  const m = Math.floor(sec/60);
+  done[curDay.id] = Date.now(); saveDone();
+  document.getElementById('cong-sub').textContent = `${curDay.name} · ${m} мин · достойно воина. Восстанавливайся и питайся.`;
+  document.getElementById('cong-ov').classList.add('show');
+}
+
+function closeCong() {
+  document.getElementById('cong-ov').classList.remove('show');
+  goHome();
+}
+
+// REST
+function startRest(secs) {
+  if (restTimer) clearInterval(restTimer);
+  restTot = secs; restRem = secs;
+  const circ = 578;
+  const ov = document.getElementById('rest-ov');
+  const prog = document.getElementById('r-prog');
+  const num = document.getElementById('rest-num');
+  const btn = document.getElementById('rest-action');
+  ov.classList.add('show');
+  btn.className = 'rest-action'; btn.textContent = 'Пропустить';
+  function tick() {
+    num.textContent = restRem;
+    prog.style.strokeDashoffset = circ*(1-restRem/restTot);
+    if (restRem <= 0) {
+      clearInterval(restTimer);
+      btn.className = 'rest-action rest-ready'; btn.textContent = 'Продолжить ›';
+      num.textContent = '✓'; return;
+    }
+    restRem--;
+  }
+  tick(); restTimer = setInterval(tick, 1000);
+}
+
+function skipRest() {
+  if (restTimer) clearInterval(restTimer);
+  document.getElementById('rest-ov').classList.remove('show');
+}
+
+// NAV
+let currentTab = 'home';
+
+function navTab(id) {
+  // Don't switch if workout is open
+  if (document.getElementById('s-workout').classList.contains('active')) return;
+  currentTab = id;
+  // Update tabs
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  // Switch screen
+  nav(id);
+  // Build screen content on demand
+  if (id === 'program') buildProgramScreen();
+  if (id === 'progress') buildProgressScreen();
+}
+
+function nav(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    if (s.classList.contains('active')) { s.classList.add('out'); setTimeout(()=>s.classList.remove('active','out'),300); }
+  });
+  setTimeout(() => document.getElementById('s-'+id).classList.add('active'), 40);
+  // sync clocks
+  ['clock3','clock4','clock5'].forEach(c => { const el=document.getElementById(c); if(el) el.textContent=document.getElementById('clock').textContent; });
+}
+
+function goHome() {
+  if (restTimer) clearInterval(restTimer);
+  document.getElementById('rest-ov').classList.remove('show');
+  buildDayList(); updateToday(); buildWeek();
+  currentTab = 'home';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-home').classList.add('active');
+  nav('home');
+}
+
+function openProgram() { navTab('program'); }
+
+// PROGRAM SCREEN
+function buildProgramScreen() {
+  const sc = document.getElementById('program-scroll');
+  sc.innerHTML = '';
+  DAYS.forEach(d => {
+    const section = document.createElement('div');
+    section.className = 'day-section';
+    const rows = d.exercises.map((ex,i) =>
+      `<div class="prog-ex-row">
+        <div class="prog-ex-num">${i+1}</div>
+        <div class="prog-ex-info">
+          <div class="prog-ex-name">${ex.name}${ex.tag?`<span class="prog-ex-tag">${ex.tag}</span>`:''}</div>
+          <div class="prog-ex-sets">${ex.sets} × ${ex.reps}${ex.rest?' · '+ex.rest+'с':''}</div>
+        </div>
+      </div>`
+    ).join('');
+    section.innerHTML = `
+      <div class="day-section-head">
+        <div class="day-section-icon">${d.icon}</div>
+        <div class="day-section-name">${d.name}</div>
+        <div class="day-section-day">${d.day} · ${d.dur}</div>
+      </div>
+      <div class="prog-ex-list">${rows}</div>`;
+    sc.appendChild(section);
+  });
+  const pad = document.createElement('div');
+  pad.style.height = '20px';
+  sc.appendChild(pad);
+}
+
+// PROGRESS SCREEN
+const MILESTONES = [
+  { ico:'🌱', name:'Первая тренировка', target:1, unit:'тренировок' },
+  { ico:'🔥', name:'5 тренировок', target:5, unit:'тренировок' },
+  { ico:'⚡', name:'2 недели подряд', target:10, unit:'тренировок' },
+  { ico:'🛡️', name:'Месяц воина', target:16, unit:'тренировок' },
+  { ico:'⚔️', name:'50 тренировок', target:50, unit:'тренировок' },
+  { ico:'🏆', name:'Тело Ахиллеса', target:100, unit:'тренировок' },
+];
+
+function buildProgressScreen() {
+  const total = Object.keys(done).reduce((sum, key) => {
+    // Count how many times each day was done (stored as timestamp, so just count keys for now)
+    return sum + (done[key] ? 1 : 0);
+  }, 0);
+
+  // Week count: days with timestamps in last 7 days
+  const now = Date.now();
+  const weekAgo = now - 7 * 24 * 3600 * 1000;
+  const weekCount = Object.values(done).filter(ts => typeof ts === 'number' && ts > weekAgo).length;
+
+  document.getElementById('ps-total').textContent = total;
+  document.getElementById('ps-week').textContent = weekCount;
+  document.getElementById('prog-screen-sub').textContent = total === 0 ? 'Начни тренировки' : total + ' тренировок завершено';
+
+  // Week histogram
+  const hist = document.getElementById('week-hist');
+  hist.innerHTML = '';
+  const todayShortNow = todayShort();
+  WEEK.forEach(d => {
+    const dayData = DAYS.find(x => x.day === d);
+    const isToday = d === todayShortNow;
+    const isDone = dayData && done[dayData.id] && done[dayData.id] > weekAgo;
+    const isRest = !dayData;
+    const height = isRest ? 10 : (isDone ? 100 : (isToday ? 50 : 20));
+    const cls = isDone ? 'done-bar' : (isToday && dayData ? 'today-bar' : '');
+    hist.innerHTML += `<div class="week-bar-wrap">
+      <div class="week-bar ${cls}" style="height:${height}%"></div>
+      <div class="week-bar-lbl">${d}</div>
+    </div>`;
+  });
+
+  // Milestones
+  const ml = document.getElementById('milestone-list');
+  ml.innerHTML = '';
+  MILESTONES.forEach(m => {
+    const reached = total >= m.target;
+    ml.innerHTML += `<div class="milestone-row">
+      <div class="milestone-ico">${m.ico}</div>
+      <div class="milestone-info">
+        <div class="milestone-name">${m.name}</div>
+        <div class="milestone-time">${reached ? '✓ Достигнуто' : `${total}/${m.target} тренировок`}</div>
+      </div>
+      <div class="milestone-dot ${reached?'reached':''}"></div>
+    </div>`;
+  });
+}
+
+function resetProgress() {
+  if (confirm('Сбросить весь прогресс?')) {
+    done = {}; saveDone();
+    buildProgressScreen(); buildDayList();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
